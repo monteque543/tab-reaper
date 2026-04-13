@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Tab Reaper</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <div class="app">
+    <!-- Header -->
+    <header class="header">
+      <div class="header-left">
+        <svg class="logo" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M9 3H5a2 2 0 0 0-2 2v4"/>
+          <path d="M15 3h4a2 2 0 0 1 2 2v4"/>
+          <path d="M9 21H5a2 2 0 0 1-2-2v-4"/>
+          <path d="M15 21h4a2 2 0 0 0 2-2v-4"/>
+          <line x1="9" y1="9" x2="15" y2="15"/>
+          <line x1="15" y1="9" x2="9" y2="15"/>
+        </svg>
+        <h1>Tab Reaper</h1>
+      </div>
+      <div class="header-right">
+        <button class="icon-btn" id="btn-settings" title="Settings">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="3"/>
+            <path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Stats Bar -->
+    <div class="stats-bar">
+      <div class="stat">
+        <span class="stat-value" id="total-tabs">0</span>
+        <span class="stat-label">Open</span>
+      </div>
+      <div class="stat">
+        <span class="stat-value stat-sleep" id="sleeping-tabs">0</span>
+        <span class="stat-label">Sleeping</span>
+      </div>
+      <div class="stat">
+        <span class="stat-value stat-warn" id="doomed-tabs">0</span>
+        <span class="stat-label">Closing soon</span>
+      </div>
+      <div class="stat">
+        <span class="stat-value stat-countdown" id="next-close">—</span>
+        <span class="stat-label">Next close</span>
+      </div>
+    </div>
+
+    <!-- Auto-close notification banner -->
+    <div class="notification-banner" id="auto-close-banner" style="display:none;">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <circle cx="12" cy="12" r="10"/><path d="M9 12l2 2 4-4"/>
+      </svg>
+      <span id="auto-close-msg"></span>
+      <button class="banner-dismiss" id="dismiss-banner">&times;</button>
+    </div>
+
+    <!-- Navigation -->
+    <nav class="nav">
+      <button class="nav-btn active" data-view="tabs">Tabs</button>
+      <button class="nav-btn" data-view="groups">
+        Groups
+        <span class="nav-badge" id="groups-badge" style="display:none;">0</span>
+      </button>
+      <button class="nav-btn" data-view="closed">History</button>
+    </nav>
+
+    <!-- All Tabs View -->
+    <div class="view active" id="view-tabs">
+      <div class="tab-list" id="all-tabs-list"></div>
+    </div>
+
+    <!-- Groups View -->
+    <div class="view" id="view-groups">
+      <div class="groups-list" id="groups-list"></div>
+      <div class="empty-state" id="groups-empty" style="display:none;">
+        <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" opacity="0.4">
+          <rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/>
+          <rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>
+        </svg>
+        <p>No group suggestions right now</p>
+        <span class="empty-hint">Groups appear when multiple tabs from the same domain go idle</span>
+      </div>
+    </div>
+
+    <!-- Closed Tabs View -->
+    <div class="view" id="view-closed">
+      <div class="tab-list" id="closed-tabs-list"></div>
+      <div class="empty-state" id="closed-empty" style="display:none;">
+        <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" opacity="0.4">
+          <path d="M3 6h18M8 6V4h8v2M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/>
+        </svg>
+        <p>No recently closed tabs</p>
+      </div>
+    </div>
+
+    <!-- Settings View -->
+    <div class="view" id="view-settings">
+      <div class="settings-group">
+        <div class="settings-section-title">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>
+          Auto-Close
+        </div>
+
+        <label class="setting-row">
+          <div class="setting-info">
+            <span class="setting-title">Auto-close inactive tabs</span>
+            <span class="setting-desc">Kill tabs that exceed the idle limit</span>
+          </div>
+          <label class="toggle"><input type="checkbox" id="auto-close-toggle"><span class="toggle-slider"></span></label>
+        </label>
+
+        <label class="setting-row">
+          <div class="setting-info">
+            <span class="setting-title">Close after</span>
+            <span class="setting-desc">Tabs idle longer than this get closed</span>
+          </div>
+          <select id="auto-close-select" class="select-input">
+            <option value="10">10 min</option>
+            <option value="15">15 min</option>
+            <option value="20">20 min</option>
+            <option value="30">30 min</option>
+            <option value="60">1 hour</option>
+            <option value="120">2 hours</option>
+            <option value="240">4 hours</option>
+            <option value="1440">24 hours</option>
+          </select>
+        </label>
+
+        <div class="settings-section-title">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/></svg>
+          Tab Sleeping
+        </div>
+
+        <label class="setting-row">
+          <div class="setting-info">
+            <span class="setting-title">Sleep idle tabs</span>
+            <span class="setting-desc">Free RAM by discarding tabs from memory</span>
+          </div>
+          <label class="toggle"><input type="checkbox" id="sleep-toggle"><span class="toggle-slider"></span></label>
+        </label>
+
+        <label class="setting-row">
+          <div class="setting-info">
+            <span class="setting-title">Sleep after</span>
+            <span class="setting-desc">Tabs reload when you return to them</span>
+          </div>
+          <select id="sleep-select" class="select-input">
+            <option value="2">2 min</option>
+            <option value="5">5 min</option>
+            <option value="10">10 min</option>
+            <option value="15">15 min</option>
+            <option value="30">30 min</option>
+            <option value="60">1 hour</option>
+          </select>
+        </label>
+
+        <div class="settings-section-title">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+          Protection
+        </div>
+
+        <label class="setting-row">
+          <div class="setting-info">
+            <span class="setting-title">Protect pinned tabs</span>
+          </div>
+          <label class="toggle"><input type="checkbox" id="pinned-toggle"><span class="toggle-slider"></span></label>
+        </label>
+
+        <label class="setting-row">
+          <div class="setting-info">
+            <span class="setting-title">Protect audible tabs</span>
+          </div>
+          <label class="toggle"><input type="checkbox" id="audible-toggle"><span class="toggle-slider"></span></label>
+        </label>
+
+        <label class="setting-row">
+          <div class="setting-info">
+            <span class="setting-title">Minimum open tabs</span>
+          </div>
+          <select id="min-tabs-select" class="select-input">
+            <option value="1">1</option>
+            <option value="2">2</option>
+            <option value="3">3</option>
+            <option value="5">5</option>
+          </select>
+        </label>
+
+        <div class="setting-row domains-row">
+          <div class="setting-info">
+            <span class="setting-title">Protected domains</span>
+            <span class="setting-desc">Never close or sleep tabs from these (one per line)</span>
+          </div>
+          <textarea id="domains-input" class="domains-textarea" placeholder="gmail.com&#10;docs.google.com&#10;github.com"></textarea>
+        </div>
+      </div>
+    </div>
+
+    <!-- Action Bar -->
+    <div class="action-bar" id="action-bar">
+      <button class="btn btn-secondary" id="btn-sleep-selected" style="display:none;">
+        Sleep (<span id="sleep-selected-count">0</span>)
+      </button>
+      <button class="btn btn-danger" id="btn-close-selected" style="display:none;">
+        Close (<span id="selected-count">0</span>)
+      </button>
+      <button class="btn btn-secondary" id="btn-sleep-all" title="Sleep all inactive tabs">
+        Sleep All
+      </button>
+      <button class="btn btn-danger" id="btn-close-all-inactive">
+        Close Inactive
+      </button>
+    </div>
+  </div>
+
+  <script src="popup.js"></script>
+</body>
+</html>
